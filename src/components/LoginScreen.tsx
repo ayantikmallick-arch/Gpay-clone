@@ -96,8 +96,19 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     try {
       await signInWithGoogle();
     } catch (err: unknown) {
-      const msg = (err as { message?: string })?.message || 'Google Sign-In failed. Try again.';
-      setError(msg.replace('Firebase: ', ''));
+      const code = (err as { code?: string })?.code || '';
+      const rawMsg = (err as { message?: string })?.message || '';
+      if (
+        code === 'auth/popup-closed-by-user' ||
+        code === 'auth/cancelled-popup-request' ||
+        code === 'auth/user-cancelled' ||
+        rawMsg.toLowerCase().includes('abort') ||
+        rawMsg.toLowerCase().includes('closed')
+      ) {
+        setError('Google sign-in was aborted. Please try again or verify with Mobile OTP.');
+      } else {
+        setError(rawMsg.replace('Firebase: ', '') || 'Google Sign-In failed. Try again.');
+      }
       setLoading(null);
     }
   };

@@ -4,6 +4,7 @@ import {
   Building2,
   ChevronRight,
   CreditCard,
+  Fingerprint,
   Globe,
   HelpCircle,
   KeyRound,
@@ -15,7 +16,6 @@ import {
   RefreshCw,
   Sparkles,
   Users,
-  Volume2,
   Zap,
 } from 'lucide-react';
 import { BankAccount, ThemeMode, UserProfile } from '../types';
@@ -26,15 +26,15 @@ interface YouScreenProps {
   banks: BankAccount[];
   userProfile: UserProfile;
   theme: ThemeMode;
-  soundEnabled: boolean;
   appLockEnabled: boolean;
+  fingerprintEnabled: boolean;
   upiLiteBalance: number;
   rewardsTotal: number;
   onGoogleSignIn: () => void;
   onGoogleSignOut: () => void;
   onToggleTheme: () => void;
-  onToggleSound: () => void;
   onToggleAppLock: () => void;
+  onToggleFingerprint: () => void;
   onRequestChangePin: () => void;
   onNavigateTab: (tab: 'home' | 'money' | 'you') => void;
   onOpenYourQr: () => void;
@@ -45,15 +45,15 @@ export const YouScreen: React.FC<YouScreenProps> = ({
   banks,
   userProfile,
   theme,
-  soundEnabled,
   appLockEnabled,
+  fingerprintEnabled,
   upiLiteBalance,
   rewardsTotal,
   onGoogleSignIn,
   onGoogleSignOut,
   onToggleTheme,
-  onToggleSound,
   onToggleAppLock,
+  onToggleFingerprint,
   onRequestChangePin,
   onNavigateTab,
   onOpenYourQr,
@@ -270,6 +270,29 @@ export const YouScreen: React.FC<YouScreenProps> = ({
 
             <button
               type="button"
+              onClick={onToggleFingerprint}
+              className={`w-full flex items-center justify-between py-3 px-2 rounded-xl ${
+                isDark ? 'hover:bg-[#1E1F20]' : 'hover:bg-[#F8FAFD]'
+              }`}
+            >
+              <div className="flex items-center gap-3.5">
+                <Fingerprint className={`w-5 h-5 ${isDark ? 'text-[#A8C7FA]' : 'text-[#0B57D0]'}`} />
+                <div className="text-left">
+                  <p className="text-[13px] font-medium">Fingerprint Unlock</p>
+                  <p className="text-[11px] opacity-65">Unlock Google Pay with biometrics</p>
+                </div>
+              </div>
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                  fingerprintEnabled ? 'bg-[#146C2E] text-white' : 'bg-[#E0E3E7] text-[#444746]'
+                }`}
+              >
+                {fingerprintEnabled ? 'ON' : 'OFF'}
+              </span>
+            </button>
+
+            <button
+              type="button"
               onClick={onToggleTheme}
               className={`w-full flex items-center justify-between py-3 px-2 rounded-xl ${
                 isDark ? 'hover:bg-[#1E1F20]' : 'hover:bg-[#F8FAFD]'
@@ -285,26 +308,6 @@ export const YouScreen: React.FC<YouScreenProps> = ({
                 }`}
               >
                 {isDark ? 'ON' : 'OFF'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onToggleSound}
-              className={`w-full flex items-center justify-between py-3 px-2 rounded-xl ${
-                isDark ? 'hover:bg-[#1E1F20]' : 'hover:bg-[#F8FAFD]'
-              }`}
-            >
-              <div className="flex items-center gap-3.5">
-                <Volume2 className={`w-5 h-5 ${isDark ? 'text-[#A8C7FA]' : 'text-[#0B57D0]'}`} />
-                <span className="text-[13px] font-medium">Payment Chime Sound</span>
-              </div>
-              <span
-                className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
-                  soundEnabled ? 'bg-[#146C2E] text-white' : 'bg-[#E0E3E7] text-[#444746]'
-                }`}
-              >
-                {soundEnabled ? 'ON' : 'MUTED'}
               </span>
             </button>
 

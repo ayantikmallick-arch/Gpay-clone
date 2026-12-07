@@ -29,13 +29,18 @@ import {
 } from './components/SecondaryScreens';
 import { SandboxPanel } from './components/SandboxPanel';
 import { LoginScreen } from './components/LoginScreen';
-import { RiveSplashScreen } from './components/RiveSplashScreen';
+import { LumoSplashScreen } from './components/LumoSplashScreen';
+import { PinSetupScreen } from './components/PinSetupScreen';
+import { AppLockScreen } from './components/AppLockScreen';
 import { CheckCircle2, Gauge, ShieldCheck } from 'lucide-react';
 
 const STORAGE_KEY_BANKS = 'gpay_test_banks_v2';
 const STORAGE_KEY_TXS = 'gpay_test_txs_v2';
 const STORAGE_KEY_THEME = 'gpay_test_theme_v2';
 const STORAGE_KEY_PIN = 'gpay_test_upi_pin_v1';
+const STORAGE_KEY_APP_PIN = 'gpay_app_pin_v1';
+const STORAGE_KEY_PINS_SET = 'gpay_pins_configured_v1';
+const STORAGE_KEY_FINGERPRINT = 'gpay_fingerprint_v1';
 const STORAGE_KEY_UPILITE = 'gpay_test_upilite_v1';
 const STORAGE_KEY_MOBILE = 'gpay_bound_mobile_v1';
 const STORAGE_KEY_PERMS = 'gpay_perms_v1';
@@ -82,6 +87,34 @@ export function App() {
   const [completedTx, setCompletedTx] = useState<Transaction | null>(null);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [appLockEnabled, setAppLockEnabled] = useState<boolean>(false);
+  const [appPin, setAppPin] = useState<string>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEY_APP_PIN) || '1234';
+    } catch {
+      return '1234';
+    }
+  });
+  const [pinsConfigured, setPinsConfigured] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEY_PINS_SET) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [fingerprintEnabled, setFingerprintEnabled] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEY_FINGERPRINT) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [appLocked, setAppLocked] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEY_PINS_SET) === '1';
+    } catch {
+      return false;
+    }
+  });
   const [upiLiteBalance, setUpiLiteBalance] = useState<number>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_UPILITE);
@@ -119,7 +152,7 @@ export function App() {
   );
 
   useEffect(() => {
-    const timer = setTimeout(() => setShowSplash(false), 4200);
+    const timer = setTimeout(() => setShowSplash(false), 2450);
     return () => clearTimeout(timer);
   }, []);
 
@@ -437,6 +470,26 @@ export function App() {
     }
   };
 
+  const handlePinsSetupComplete = (
+    newAppPin: string,
+    newUpiPin: string,
+    enableFp: boolean
+  ) => {
+    setAppPin(newAppPin);
+    setUpiPin(newUpiPin);
+    setFingerprintEnabled(enableFp);
+    setPinsConfigured(true);
+    setAppLocked(false);
+    try {
+      localStorage.setItem(STORAGE_KEY_APP_PIN, newAppPin);
+      localStorage.setItem(STORAGE_KEY_PIN, newUpiPin);
+      localStorage.setItem(STORAGE_KEY_FINGERPRINT, enableFp ? '1' : '0');
+      localStorage.setItem(STORAGE_KEY_PINS_SET, '1');
+    } catch {
+      // ignore
+    }
+  };
+
   const isDark = theme === 'dark';
   const needsOnboarding = !userProfile.isSignedIn || !/^[6-9]\d{9}$/.test(boundMobile);
 
@@ -444,7 +497,7 @@ export function App() {
     <div className={`app-stage ${isDark ? 'dark-stage' : ''}`}>
       <main className="phone-shell" aria-label="Google Pay">
         {!authReady || showSplash ? (
-          <RiveSplashScreen />
+          <LumoSplashScreen theme={theme} />
         ) : needsOnboarding ? (
           <LoginScreen
             theme={theme}
@@ -452,6 +505,16 @@ export function App() {
             permissionsGranted={permissionsGranted}
             onPermissionsDone={handlePermissionsDone}
             onMobileBound={handleMobileBound}
+          />
+        ) : !pinsConfigured ? (
+          <PinSetupScreen theme={theme} onComplete={handlePinsSetupComplete} />
+        ) : appLocked ? (
+          <AppLockScreen
+            expectedPin={appPin}
+            fingerprintEnabled={fingerprintEnabled}
+            theme={theme}
+            userName={userProfile.name}
+            onUnlock={() => setAppLocked(false)}
           />
         ) : (
           <>
@@ -509,18 +572,27 @@ export function App() {
             banks={banks}
             userProfile={userProfile}
             theme={theme}
-            soundEnabled={soundEnabled}
             appLockEnabled={appLockEnabled}
+            fingerprintEnabled={fingerprintEnabled}
             upiLiteBalance={upiLiteBalance}
             rewardsTotal={rewardsTotal}
             onGoogleSignIn={handleGoogleSignIn}
             onGoogleSignOut={handleGoogleSignOut}
             onToggleTheme={toggleTheme}
-            onToggleSound={() => setSoundEnabled((s) => !s)}
             onToggleAppLock={() => {
               const next = !appLockEnabled;
               setAppLockEnabled(next);
               showToast(next ? 'Google PIN App Lock enabled' : 'App Lock disabled');
+            }}
+            onToggleFingerprint={() => {
+              const next = !fingerprintEnabled;
+              setFingerprintEnabled(next);
+              try {
+                localStorage.setItem(STORAGE_KEY_FINGERPRINT, next ? '1' : '0');
+              } catch {
+                // ignore
+              }
+              showToast(next ? 'Fingerprint unlock enabled' : 'Fingerprint unlock disabled');
             }}
             onRequestChangePin={handleRequestChangePin}
             onNavigateTab={handleNavigateTab}
@@ -630,7 +702,7 @@ export function App() {
           <UpiPinScreen
             key={pinPurpose.kind}
             purpose={pinPurpose}
-            expectedPin={upiPin}
+            expectedPin={pinPurpose.kind === 'app-unlock' ? appPin : upiPin}
             theme={theme}
             onBack={() => {
               setPinPurpose(null);

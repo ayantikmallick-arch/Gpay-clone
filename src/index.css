@@ -207,3 +207,27 @@ body {
 .animate-splash-logo {
   animation: splashLogoIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
+
+@keyframes lumoSlide {
+  0% {
+    left: -40%;
+    width: 40%;
+  }
+  100% {
+    left: 100%;
+    width: 40%;
+  }
+}
+
+@keyframes lumoColor {
+  0%, 100% { background-color: #3B6FF5; }
+  25% { background-color: #EF5350; }
+  50% { background-color: #FFB300; }
+  75% { background-color: #2EAD6B; }
+}
+
+.lumo-loading-segment {
+  animation:
+    lumoSlide 1.3s cubic-bezier(0.4, 0, 0.2, 1) infinite,
+    lumoColor 5.2s linear infinite;
+}

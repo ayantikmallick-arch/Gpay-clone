@@ -130,8 +130,12 @@ export const UpiPinScreen: React.FC<UpiPinScreenProps> = ({
         isDark ? 'bg-[#131314] text-[#E3E3E3]' : 'bg-white text-[#131313]'
       }`}
     >
-      {/* Top Bar matching Figma 116:380 */}
-      <div className="px-3.5 pt-4 pb-2.5 flex items-center justify-between">
+      {/* Official NPCI White Top Bar */}
+      <div
+        className={`px-3.5 pt-3.5 pb-2.5 flex items-center justify-between ${
+          isDark ? 'bg-[#131314]' : 'bg-white'
+        }`}
+      >
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -143,20 +147,18 @@ export const UpiPinScreen: React.FC<UpiPinScreenProps> = ({
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
-          <span className="text-[15px] font-normal tracking-tight">{accountLabel}</span>
+          <div>
+            <p className="text-[13px] font-bold leading-tight">{accountLabel}</p>
+          </div>
         </div>
 
         <UpiBadge theme={theme} />
       </div>
 
-      {/* Expandable Summary Strip matching Figma 116:373 */}
-      <div
-        className={`px-4 py-2.5 border-y ${
-          isDark ? 'bg-[#1E1F20] border-[#333537]' : 'bg-[#EAEAEA] border-[#E0E0E0]'
-        }`}
-      >
+      {/* Official NPCI Deep Navy Summary Strip */}
+      <div className="px-4 py-2.5 bg-[#1B3B82] text-white">
         <div className="flex items-center justify-between text-xs">
-          <div className={isDark ? 'text-[#9AA0A6]' : 'text-[#626262]'}>
+          <div className="text-blue-100/90">
             {purpose.kind === 'pay' ? (
               <>
                 <p>To:</p>
@@ -175,7 +177,7 @@ export const UpiPinScreen: React.FC<UpiPinScreenProps> = ({
             onClick={() => setShowDetails((d) => !d)}
             className="flex items-center gap-2 text-right"
           >
-            <div className="font-medium">
+            <div className="font-semibold">
               {purpose.kind === 'pay' ? (
                 <>
                   <p className="truncate max-w-[190px]">{purpose.payee.payeeName}</p>
@@ -193,7 +195,7 @@ export const UpiPinScreen: React.FC<UpiPinScreenProps> = ({
                           ? 'Update UPI PIN'
                           : 'Unlock App'}
                   </p>
-                  <p className="opacity-75">{accountLabel}</p>
+                  <p className="opacity-85">{accountLabel}</p>
                 </>
               )}
             </div>
@@ -204,7 +206,7 @@ export const UpiPinScreen: React.FC<UpiPinScreenProps> = ({
         </div>
 
         {showDetails && purpose.kind === 'pay' && (
-          <div className="mt-2 pt-2 border-t border-current/10 text-[11px] flex items-center justify-between opacity-80">
+          <div className="mt-2 pt-2 border-t border-white/20 text-[11px] flex items-center justify-between text-blue-100">
             <span className="font-mono-code">{purpose.payee.upiId}</span>
             <span>{purpose.payee.pspLabel}</span>
           </div>
