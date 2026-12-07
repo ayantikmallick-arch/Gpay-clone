@@ -36,6 +36,7 @@ import { BILL_BRANDS, BUSINESS_MERCHANTS } from '../data/mockData';
 import { formatINR, getPspLabel } from '../utils/upiParser';
 import { BottomNav } from './BottomNav';
 import { UserAvatar } from './UserAvatar';
+import { BankLogo } from './BankLogo';
 
 interface HomeScreenProps {
   banks: BankAccount[];
@@ -791,11 +792,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       : 'border-[#E0E3E7] bg-[#F8FAFD] hover:border-[#0B57D0]'
                   }`}
                 >
-                  <div>
-                    <p className="text-xs font-bold">
-                      {b.bankName} ••••{b.accountLast4}
-                    </p>
-                    <p className="text-[11px] font-mono-code opacity-70 mt-0.5">{b.upiHandle}</p>
+                  <div className="flex items-center gap-3">
+                    <BankLogo shortName={b.shortName} className="w-9 h-9" />
+                    <div>
+                      <p className="text-xs font-bold">
+                        {b.bankName} ••••{b.accountLast4}
+                      </p>
+                      <p className="text-[11px] font-mono-code opacity-70 mt-0.5">{b.upiHandle}</p>
+                    </div>
                   </div>
                   <span className="text-xs font-semibold text-[#0B57D0]">
                     Enter PIN →

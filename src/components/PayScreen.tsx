@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   AlertOctagon,
-  Building2,
   Check,
   ChevronDown,
   Copy,
@@ -14,6 +13,7 @@ import { BankAccount, ParsedUpiData, ThemeMode } from '../types';
 import { formatINR } from '../utils/upiParser';
 import { unlockAudio } from '../utils/sound';
 import { UpiBadge } from './BottomNav';
+import { BankLogo } from './BankLogo';
 
 interface PayScreenProps {
   payee: ParsedUpiData;
@@ -288,12 +288,7 @@ export const PayScreen: React.FC<PayScreenProps> = ({
               </>
             ) : (
               <>
-                <div
-                  className="w-11 h-7 rounded-md border border-black/10 flex items-center justify-center text-white text-[10px] font-bold"
-                  style={{ backgroundColor: selectedBank.accentColor }}
-                >
-                  {selectedBank.shortName}
-                </div>
+                <BankLogo shortName={selectedBank.shortName} className="w-9 h-9" />
                 <div className="text-left">
                   <p className="text-[14px] font-medium">
                     {selectedBank.bankName} ••••{selectedBank.accountLast4}
@@ -410,12 +405,7 @@ export const PayScreen: React.FC<PayScreenProps> = ({
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <div
-                        className="w-9 h-9 rounded-lg flex items-center justify-center text-white"
-                        style={{ backgroundColor: bank.accentColor }}
-                      >
-                        <Building2 className="w-4 h-4" />
-                      </div>
+                      <BankLogo shortName={bank.shortName} className="w-9 h-9" />
                       <div className="text-left">
                         <p className="text-xs font-bold">
                           {bank.bankName} ••••{bank.accountLast4}

@@ -34,14 +34,14 @@ import { PinSetupScreen } from './components/PinSetupScreen';
 import { AppLockScreen } from './components/AppLockScreen';
 import { CheckCircle2, Gauge, ShieldCheck } from 'lucide-react';
 
-const STORAGE_KEY_BANKS = 'gpay_test_banks_v2';
+const STORAGE_KEY_BANKS = 'gpay_test_banks_v3';
 const STORAGE_KEY_TXS = 'gpay_test_txs_v2';
 const STORAGE_KEY_THEME = 'gpay_test_theme_v2';
 const STORAGE_KEY_PIN = 'gpay_test_upi_pin_v1';
 const STORAGE_KEY_APP_PIN = 'gpay_app_pin_v1';
 const STORAGE_KEY_PINS_SET = 'gpay_pins_configured_v1';
 const STORAGE_KEY_FINGERPRINT = 'gpay_fingerprint_v1';
-const STORAGE_KEY_UPILITE = 'gpay_test_upilite_v1';
+const STORAGE_KEY_UPILITE = 'gpay_test_upilite_v3';
 const STORAGE_KEY_MOBILE = 'gpay_bound_mobile_v1';
 const STORAGE_KEY_PERMS = 'gpay_perms_v1';
 
@@ -118,12 +118,12 @@ export function App() {
   const [upiLiteBalance, setUpiLiteBalance] = useState<number>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_UPILITE);
-      return saved ? Number(saved) : 200;
+      return saved ? Number(saved) : 2790;
     } catch {
-      return 200;
+      return 2790;
     }
   });
-  const [rewardsTotal, setRewardsTotal] = useState<number>(400);
+  const [rewardsTotal, setRewardsTotal] = useState<number>(5);
 
   const [pinPurpose, setPinPurpose] = useState<PinPurpose | null>(null);
   const [revealedBanks, setRevealedBanks] = useState<Record<string, boolean>>({});
@@ -443,8 +443,8 @@ export function App() {
     setBanks(INITIAL_BANKS);
     setTransactions(INITIAL_TRANSACTIONS);
     setSelectedBankId(INITIAL_BANKS[0].id);
-    setRewardsTotal(400);
-    setUpiLiteBalance(200);
+    setRewardsTotal(5);
+    setUpiLiteBalance(2790);
     setUpiPin('1234');
     setRevealedBanks({});
     setScreen('home');
@@ -708,6 +708,9 @@ export function App() {
               setPinPurpose(null);
               setPendingTabAfterUnlock(null);
               setScreen(returnScreen);
+            }}
+            onResetUpiPin={() => {
+              setPinPurpose({ kind: 'change-pin-new', bank: selectedBank });
             }}
             onSuccess={handlePinSuccess}
           />

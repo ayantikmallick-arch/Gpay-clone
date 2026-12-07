@@ -27,6 +27,7 @@ interface UpiPinScreenProps {
   theme: ThemeMode;
   onBack: () => void;
   onSuccess: (enteredPin: string) => void;
+  onResetUpiPin?: () => void;
 }
 
 export const UpiPinScreen: React.FC<UpiPinScreenProps> = ({
@@ -35,32 +36,32 @@ export const UpiPinScreen: React.FC<UpiPinScreenProps> = ({
   theme,
   onBack,
   onSuccess,
+  onResetUpiPin,
 }) => {
   const [pin, setPin] = useState('');
   const [showPin, setShowPin] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [showIncorrectPopup, setShowIncorrectPopup] = useState(false);
   const [shake, setShake] = useState(false);
 
   const isDark = theme === 'dark';
 
   const handleDigit = (digit: string) => {
-    if (pin.length >= 4) return;
+    if (pin.length >= 4 || showIncorrectPopup) return;
     unlockAudio();
     playKeyClick();
-    setErrorMsg(null);
     setPin((prev) => prev + digit);
   };
 
   const handleBackspace = () => {
-    if (pin.length === 0) return;
+    if (pin.length === 0 || showIncorrectPopup) return;
     playKeyClick();
-    setErrorMsg(null);
     setPin((prev) => prev.slice(0, -1));
   };
 
   const handleConfirm = () => {
-    if (pin.length !== 4) return;
+    if (pin.length !== 4 || showIncorrectPopup) return;
     unlockAudio();
 
     // For setting a new PIN, any 4 digits are accepted
@@ -70,7 +71,8 @@ export const UpiPinScreen: React.FC<UpiPinScreenProps> = ({
     }
 
     if (pin !== expectedPin) {
-      setErrorMsg('Incorrect UPI PIN. Please try again.');
+      setFailedAttempts((prev) => prev + 1);
+      setShowIncorrectPopup(true);
       setShake(true);
       setPin('');
       setTimeout(() => setShake(false), 450);
@@ -273,10 +275,6 @@ export const UpiPinScreen: React.FC<UpiPinScreenProps> = ({
           })}
         </div>
 
-        {errorMsg && (
-          <p className="mt-3 text-xs font-medium text-rose-500 text-center">{errorMsg}</p>
-        )}
-
         {/* NPCI Yellow Alert Banner matching Figma 116:361 */}
         <div
           className={`mt-7 w-full max-w-[320px] rounded-[6px] px-3 py-2.5 flex items-center gap-2.5 ${
@@ -287,6 +285,76 @@ export const UpiPinScreen: React.FC<UpiPinScreenProps> = ({
           <p className="text-[12px] leading-snug">{alertText}</p>
         </div>
       </div>
+
+      {/* Google Pay Incorrect UPI PIN Popup */}
+      {showIncorrectPopup && (
+        <div className="absolute inset-0 z-40 bg-black/50 flex items-center justify-center p-5">
+          <div
+            className={`w-full max-w-[310px] rounded-3xl p-5 shadow-2xl animate-slide-up ${
+              isDark ? 'bg-[#1E1F20] text-[#E3E3E3]' : 'bg-white text-[#1F1F1F]'
+            }`}
+          >
+            <h3 className="text-base font-semibold">
+              {failedAttempts >= 3 ? 'Too many incorrect attempts' : 'Incorrect UPI PIN'}
+            </h3>
+            <p
+              className={`text-xs mt-2 leading-relaxed ${
+                isDark ? 'text-[#C4C7C5]' : 'text-[#444746]'
+              }`}
+            >
+              {failedAttempts >= 3
+                ? 'You have exceeded 3 incorrect UPI PIN attempts. Reset your UPI PIN to continue making payments, or try again after 24 hours.'
+                : `You have ${3 - failedAttempts} ${
+                    3 - failedAttempts === 1 ? 'try' : 'tries'
+                  } left before you will be asked to reset your UPI PIN.`}
+            </p>
+
+            <div className="mt-5 flex items-center justify-end gap-2">
+              {onResetUpiPin && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowIncorrectPopup(false);
+                    onResetUpiPin();
+                  }}
+                  className={`px-4 py-2 rounded-full text-xs font-semibold transition ${
+                    failedAttempts >= 3
+                      ? 'bg-[#0B57D0] text-white'
+                      : isDark
+                        ? 'text-[#A8C7FA] hover:bg-white/5'
+                        : 'text-[#0B57D0] hover:bg-[#F0F4F9]'
+                  }`}
+                >
+                  Reset UPI PIN
+                </button>
+              )}
+
+              {failedAttempts < 3 ? (
+                <button
+                  type="button"
+                  onClick={() => setShowIncorrectPopup(false)}
+                  className="px-4 py-2 rounded-full bg-[#0B57D0] hover:bg-[#0842A0] text-white text-xs font-semibold transition"
+                >
+                  Try again
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowIncorrectPopup(false);
+                    onBack();
+                  }}
+                  className={`px-4 py-2 rounded-full text-xs font-semibold ${
+                    isDark ? 'text-[#C4C7C5]' : 'text-[#444746]'
+                  }`}
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Authentic NPCI Numeric Keypad */}
       <div

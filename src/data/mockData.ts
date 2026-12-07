@@ -8,7 +8,7 @@ export const INITIAL_BANKS: BankAccount[] = [
     accountLast4: '2020',
     ifsc: 'ICIC0002020',
     upiHandle: 'alexmercer@okicici',
-    balance: 24850.0,
+    balance: 348612.45,
     accentColor: '#F37E20',
     isPrimary: true,
   },
@@ -19,7 +19,7 @@ export const INITIAL_BANKS: BankAccount[] = [
     accountLast4: '5602',
     ifsc: 'HDFC0005602',
     upiHandle: 'alexmercer@okhdfcbank',
-    balance: 18420.5,
+    balance: 164290.8,
     accentColor: '#004C8F',
   },
   {
@@ -29,7 +29,7 @@ export const INITIAL_BANKS: BankAccount[] = [
     accountLast4: '4066',
     ifsc: 'UTIB0004066',
     upiHandle: 'alexmercer@okaxis',
-    balance: 9250.0,
+    balance: 59637.71,
     accentColor: '#97144D',
   },
 ];

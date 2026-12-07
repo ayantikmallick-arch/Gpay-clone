@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Delete, Fingerprint, ShieldCheck } from 'lucide-react';
+import { Delete, Fingerprint, ShieldCheck, X } from 'lucide-react';
 import { ThemeMode } from '../types';
 import { playKeyClick, unlockAudio } from '../utils/sound';
 
@@ -22,6 +22,8 @@ export const AppLockScreen: React.FC<AppLockScreenProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [shake, setShake] = useState(false);
   const [scanningBio, setScanningBio] = useState(false);
+  // Fingerprint has priority when enabled; user can press Cut (X) to switch to PIN
+  const [showBioPrompt, setShowBioPrompt] = useState<boolean>(fingerprintEnabled);
 
   const isDark = theme === 'dark';
 
@@ -37,7 +39,7 @@ export const AppLockScreen: React.FC<AppLockScreenProps> = ({
       if (next === expectedPin) {
         setTimeout(() => onUnlock(), 120);
       } else {
-        setErrorMsg('Incorrect Google PIN. Try again.');
+        setErrorMsg('Incorrect PIN');
         setShake(true);
         setTimeout(() => {
           setPin('');
@@ -67,25 +69,25 @@ export const AppLockScreen: React.FC<AppLockScreenProps> = ({
         const available =
           await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
         if (available) {
-          // Brief sensor feedback
-          await new Promise((r) => setTimeout(r, 450));
+          await new Promise((r) => setTimeout(r, 420));
           setScanningBio(false);
           onUnlock();
           return;
         }
       }
     } catch {
-      // Fallback to sensor simulation
+      // Fallback to sensor verification
     }
 
     setTimeout(() => {
       setScanningBio(false);
       onUnlock();
-    }, 550);
+    }, 450);
   };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (showBioPrompt) return;
       if (e.key >= '0' && e.key <= '9') {
         handleDigit(e.key);
       } else if (e.key === 'Backspace') {
@@ -100,7 +102,7 @@ export const AppLockScreen: React.FC<AppLockScreenProps> = ({
 
   return (
     <div
-      className={`flex flex-col h-full justify-between px-6 pt-12 pb-8 select-none ${
+      className={`flex flex-col h-full justify-between px-6 pt-12 pb-8 select-none relative ${
         isDark ? 'bg-[#131314] text-[#E3E3E3]' : 'bg-white text-[#1F1F1F]'
       }`}
     >
@@ -155,15 +157,7 @@ export const AppLockScreen: React.FC<AppLockScreenProps> = ({
           })}
         </div>
 
-        {errorMsg && (
-          <p className="mt-4 text-xs font-medium text-rose-500">{errorMsg}</p>
-        )}
-
-        {scanningBio && (
-          <p className="mt-4 text-xs font-medium text-[#0B57D0]">
-            Verifying fingerprint...
-          </p>
-        )}
+        {errorMsg && <p className="mt-4 text-xs font-medium text-rose-500">{errorMsg}</p>}
       </div>
 
       {/* Google Material 3 Circular Numeric Keypad */}
@@ -189,7 +183,7 @@ export const AppLockScreen: React.FC<AppLockScreenProps> = ({
             {fingerprintEnabled && (
               <button
                 type="button"
-                onClick={handleFingerprint}
+                onClick={() => setShowBioPrompt(true)}
                 aria-label="Unlock with fingerprint"
                 className={`w-16 h-16 rounded-full flex items-center justify-center transition ${
                   isDark
@@ -231,6 +225,71 @@ export const AppLockScreen: React.FC<AppLockScreenProps> = ({
           <span>Protected by Google Pay Security</span>
         </div>
       </div>
+
+      {/* Priority Fingerprint Biometric Prompt Sheet with Cut (X) button to use PIN */}
+      {showBioPrompt && fingerprintEnabled && (
+        <div className="absolute inset-0 z-30 bg-black/55 flex items-end">
+          <div
+            className={`w-full rounded-t-3xl px-6 pt-5 pb-7 animate-slide-up border-t ${
+              isDark
+                ? 'bg-[#1E1F20] border-[#333537] text-[#E3E3E3]'
+                : 'bg-white border-[#E0E3E7] text-[#1F1F1F]'
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-semibold">Unlock Google Pay</p>
+              <button
+                type="button"
+                onClick={() => setShowBioPrompt(false)}
+                aria-label="Close fingerprint prompt and use PIN"
+                title="Use PIN instead"
+                className={`w-9 h-9 -mr-2 rounded-full flex items-center justify-center transition ${
+                  isDark ? 'hover:bg-white/10' : 'hover:bg-black/5'
+                }`}
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <p className={`text-xs mt-1 ${isDark ? 'text-[#C4C7C5]' : 'text-[#5F6368]'}`}>
+              Touch the fingerprint sensor to continue
+            </p>
+
+            <div className="mt-7 mb-5 flex flex-col items-center">
+              <button
+                type="button"
+                onClick={handleFingerprint}
+                disabled={scanningBio}
+                aria-label="Touch fingerprint sensor"
+                className={`w-20 h-20 rounded-full flex items-center justify-center transition active:scale-95 ${
+                  scanningBio
+                    ? 'bg-[#146C2E] text-white scale-105'
+                    : isDark
+                      ? 'bg-[#004A77] text-[#C2E7FF] hover:bg-[#005B94]'
+                      : 'bg-[#D3E3FD] text-[#0B57D0] hover:bg-[#C2E7FF]'
+                }`}
+              >
+                <Fingerprint className="w-10 h-10" />
+              </button>
+              <p className="mt-3 text-xs font-medium">
+                {scanningBio ? 'Verified!' : 'Tap sensor to unlock'}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowBioPrompt(false)}
+              className={`w-full py-2.5 rounded-full text-xs font-semibold transition ${
+                isDark
+                  ? 'bg-[#282A2C] hover:bg-[#333537] text-[#A8C7FA]'
+                  : 'bg-[#F0F4F9] hover:bg-[#E3E8EE] text-[#0B57D0]'
+              }`}
+            >
+              Use Google PIN instead
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

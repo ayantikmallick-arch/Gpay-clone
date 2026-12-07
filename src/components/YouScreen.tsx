@@ -365,6 +365,21 @@ export const YouScreen: React.FC<YouScreenProps> = ({
                 <p className="text-[11px] opacity-65">English</p>
               </div>
             </button>
+
+            <div className="pt-3">
+              <button
+                type="button"
+                onClick={onGoogleSignOut}
+                className={`w-full py-3 rounded-2xl border flex items-center justify-center gap-2 text-xs font-semibold transition ${
+                  isDark
+                    ? 'border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20'
+                    : 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                }`}
+              >
+                <LogOut className="w-4 h-4" />
+                Log out
+              </button>
+            </div>
           </div>
         </div>
       </div>

@@ -3,6 +3,7 @@ import { ChevronRight, Gauge, Search } from 'lucide-react';
 import { BankAccount, ThemeMode, Transaction, UserProfile } from '../types';
 import { formatINR } from '../utils/upiParser';
 import { BottomNav } from './BottomNav';
+import { BankLogo } from './BankLogo';
 
 interface MoneyScreenProps {
   banks: BankAccount[];
@@ -70,12 +71,7 @@ export const MoneyScreen: React.FC<MoneyScreenProps> = ({
               return (
                 <div key={b.id} className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div
-                      className="w-10 h-10 rounded-full text-white text-[10px] font-bold flex items-center justify-center shrink-0"
-                      style={{ backgroundColor: b.accentColor }}
-                    >
-                      {b.shortName}
-                    </div>
+                    <BankLogo shortName={b.shortName} className="w-10 h-10" />
                     <div>
                       <p className="text-[14px] font-medium">
                         {b.bankName} ••••{b.accountLast4}
