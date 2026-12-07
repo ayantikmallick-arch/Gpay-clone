@@ -799,6 +799,7 @@ export function App() {
         {screen === 'success' && completedTx && (
           <PaymentSuccessScreen
             transaction={completedTx}
+            senderUpiId={userProfile.upiId}
             soundEnabled={soundEnabled}
             theme={theme}
             onDone={() => setScreen('home')}
