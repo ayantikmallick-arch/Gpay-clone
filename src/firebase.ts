@@ -2,13 +2,16 @@ import { initializeApp } from 'firebase/app';
 import { getAnalytics, isSupported } from 'firebase/analytics';
 import {
   ConfirmationResult,
+  createUserWithEmailAndPassword,
   getAuth,
+  getRedirectResult,
   GoogleAuthProvider,
   RecaptchaVerifier,
+  signInWithEmailAndPassword,
   signInWithPhoneNumber,
   signInWithPopup,
-  signInWithRedirect,
   signOut,
+  updateProfile,
   User,
 } from 'firebase/auth';
 import { UserProfile } from './types';
@@ -38,15 +41,37 @@ isSupported()
   .catch(() => {});
 
 export async function signInWithGoogle(): Promise<void> {
+  const isNative = Boolean(
+    (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor
+      ?.isNativePlatform?.()
+  );
+
+  if (isNative) {
+    throw new Error(
+      'Google OAuth redirect is blocked in Android WebView without native SHA-1 setup. Please use Mobile OTP or Email sign-in in the APK.'
+    );
+  }
+
+  await signInWithPopup(auth, googleProvider);
+}
+
+// Clear any leftover redirect state safely on startup
+getRedirectResult(auth).catch(() => {});
+
+export async function signInOrRegisterWithEmail(
+  email: string,
+  password: string,
+  displayName?: string
+): Promise<void> {
   try {
-    await signInWithPopup(auth, googleProvider);
+    await signInWithEmailAndPassword(auth, email, password);
   } catch (err: unknown) {
-    const code = (err as { code?: string })?.code;
-    if (
-      code === 'auth/popup-blocked' ||
-      code === 'auth/operation-not-supported-in-this-environment'
-    ) {
-      await signInWithRedirect(auth, googleProvider);
+    const code = (err as { code?: string })?.code || '';
+    if (code === 'auth/user-not-found' || code === 'auth/invalid-credential') {
+      const cred = await createUserWithEmailAndPassword(auth, email, password);
+      if (displayName?.trim()) {
+        await updateProfile(cred.user, { displayName: displayName.trim() });
+      }
     } else {
       throw err;
     }

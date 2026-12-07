@@ -6,11 +6,17 @@ import {
   Camera,
   CheckCircle2,
   Loader2,
+  Mail,
   ShieldCheck,
   Smartphone,
 } from 'lucide-react';
 import { ThemeMode } from '../types';
-import { clearRecaptcha, sendPhoneOtp, signInWithGoogle } from '../firebase';
+import {
+  clearRecaptcha,
+  sendPhoneOtp,
+  signInOrRegisterWithEmail,
+  signInWithGoogle,
+} from '../firebase';
 import { UpiBadge } from './BottomNav';
 
 interface LoginScreenProps {
@@ -28,15 +34,18 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   onPermissionsDone,
   onMobileBound,
 }) => {
-  const [step, setStep] = useState<'permissions' | 'mobile' | 'method' | 'otp'>(
+  const [step, setStep] = useState<'permissions' | 'mobile' | 'method' | 'otp' | 'email'>(
     permissionsGranted ? 'mobile' : 'permissions'
   );
   const [mobile, setMobile] = useState(initialMobile);
   const [otp, setOtp] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [fullName, setFullName] = useState('');
   const [confirmation, setConfirmation] = useState<ConfirmationResult | null>(null);
-  const [loading, setLoading] = useState<'google' | 'otp-send' | 'otp-verify' | 'perms' | null>(
-    null
-  );
+  const [loading, setLoading] = useState<
+    'google' | 'otp-send' | 'otp-verify' | 'email' | 'perms' | null
+  >(null);
   const [error, setError] = useState<string | null>(null);
   const [resendTimer, setResendTimer] = useState(0);
 
@@ -123,9 +132,34 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       setResendTimer(30);
       setStep('otp');
     } catch (err: unknown) {
+      const code = (err as { code?: string })?.code || '';
       const msg = (err as { message?: string })?.message || 'Could not send OTP. Try again.';
-      setError(msg.replace('Firebase: ', ''));
+      if (code === 'auth/operation-not-allowed') {
+        setError(
+          'India (+91) SMS is disabled in Firebase Console → Auth → Settings → SMS region policy. Enable +91 there or use Email / Google sign-in.'
+        );
+      } else {
+        setError(msg.replace('Firebase: ', ''));
+      }
     } finally {
+      setLoading(null);
+    }
+  };
+
+  const handleEmailAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.includes('@') || password.length < 6) {
+      setError('Enter a valid email and at least 6-character password.');
+      return;
+    }
+    setError(null);
+    setLoading('email');
+    onMobileBound(cleanMobile);
+    try {
+      await signInOrRegisterWithEmail(email.trim(), password, fullName.trim());
+    } catch (err: unknown) {
+      const msg = (err as { message?: string })?.message || 'Email sign-in failed.';
+      setError(msg.replace('Firebase: ', ''));
       setLoading(null);
     }
   };
@@ -160,7 +194,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             type="button"
             onClick={() => {
               setError(null);
-              setStep(step === 'otp' ? 'method' : 'mobile');
+              setStep(step === 'otp' || step === 'email' ? 'method' : 'mobile');
             }}
             aria-label="Back"
             className={`w-10 h-10 -ml-1 rounded-full flex items-center justify-center transition ${
@@ -378,12 +412,92 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 {loading === 'otp-send' && <Loader2 className="w-4 h-4 animate-spin" />}
                 <span>Verify with Mobile OTP</span>
               </button>
+
+              <button
+                type="button"
+                disabled={loading !== null}
+                onClick={() => {
+                  setError(null);
+                  setStep('email');
+                }}
+                className={`w-full py-3 px-4 rounded-2xl border flex items-center justify-center gap-2.5 text-sm font-medium transition ${
+                  isDark
+                    ? 'bg-[#1E1F20] border-[#333537] hover:bg-[#282A2C]'
+                    : 'bg-[#F8FAFD] border-[#DADCE0] hover:bg-[#F0F4F9]'
+                }`}
+              >
+                <Mail className="w-4 h-4 text-[#0B57D0]" />
+                <span>Continue with Email</span>
+              </button>
             </div>
 
             {error && (
               <p className="text-xs text-rose-500 font-medium leading-relaxed">{error}</p>
             )}
           </div>
+        )}
+
+        {/* STEP 3B: EMAIL & PASSWORD SIGN IN */}
+        {step === 'email' && (
+          <form onSubmit={handleEmailAuth} className="mt-6 space-y-3.5 animate-slide-up">
+            <div>
+              <h1 className="text-[22px] font-medium leading-snug">Sign in with Email</h1>
+              <p className={`text-xs mt-1 ${isDark ? 'text-[#C4C7C5]' : 'text-[#444746]'}`}>
+                UPI Mobile: +91 {cleanMobile}
+              </p>
+            </div>
+
+            <input
+              type="text"
+              placeholder="Full name (for new account)"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              className={`w-full text-xs rounded-xl px-3.5 py-3 border outline-none ${
+                isDark
+                  ? 'bg-[#1E1F20] border-[#333537] focus:border-[#A8C7FA]'
+                  : 'bg-[#F8FAFD] border-[#DADCE0] focus:border-[#0B57D0]'
+              }`}
+            />
+
+            <input
+              type="email"
+              required
+              autoFocus
+              placeholder="Email address"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className={`w-full text-xs rounded-xl px-3.5 py-3 border outline-none ${
+                isDark
+                  ? 'bg-[#1E1F20] border-[#333537] focus:border-[#A8C7FA]'
+                  : 'bg-[#F8FAFD] border-[#DADCE0] focus:border-[#0B57D0]'
+              }`}
+            />
+
+            <input
+              type="password"
+              required
+              minLength={6}
+              placeholder="Password (min 6 characters)"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className={`w-full text-xs rounded-xl px-3.5 py-3 border outline-none ${
+                isDark
+                  ? 'bg-[#1E1F20] border-[#333537] focus:border-[#A8C7FA]'
+                  : 'bg-[#F8FAFD] border-[#DADCE0] focus:border-[#0B57D0]'
+              }`}
+            />
+
+            {error && <p className="text-xs text-rose-500 font-medium">{error}</p>}
+
+            <button
+              type="submit"
+              disabled={loading !== null}
+              className="w-full py-3 rounded-full bg-[#0B57D0] hover:bg-[#0842A0] text-white text-sm font-medium flex items-center justify-center gap-2 transition"
+            >
+              {loading === 'email' && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>Sign in / Create Account</span>
+            </button>
+          </form>
         )}
 
         {/* STEP 3: 6-DIGIT OTP VERIFICATION */}
