@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "657212291488",
+    "project_id": "paygpayfake",
+    "storage_bucket": "paygpayfake.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:657212291488:android:a1244682ccc2e58b2b4cc5",
+        "android_client_info": {
+          "package_name": "com.paygpay"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDJ_fM_UvDiWzyBc4muraZkSnxgJSSTiGk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

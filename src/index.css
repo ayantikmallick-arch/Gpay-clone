@@ -1,0 +1,209 @@
+@import "tailwindcss";
+
+:root {
+  --gpay-blue: #0b57d0;
+  --gpay-blue-soft: #d3e3fd;
+  --gpay-nav-pill: #c2e7ff;
+  --gpay-green: #146c2e;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #e9edf4;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-mono-code {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Mobile device frame on desktop */
+.app-stage {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  padding: 20px;
+  transition: background-color 0.25s ease;
+}
+
+.app-stage.dark-stage {
+  background: #0a0b0e;
+}
+
+.phone-shell {
+  width: 100%;
+  max-width: 393px;
+  height: 852px;
+  max-height: calc(100dvh - 24px);
+  border-radius: 38px;
+  box-shadow:
+    0 24px 60px -12px rgba(15, 23, 42, 0.24),
+    0 0 0 8px #1f1f1f,
+    0 0 0 9px rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+@media (max-width: 520px) {
+  .app-stage {
+    padding: 0;
+  }
+  .phone-shell {
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* QR Scan Line */
+@keyframes scanSweep {
+  0% {
+    top: 8%;
+    opacity: 0.45;
+  }
+  50% {
+    top: 88%;
+    opacity: 1;
+  }
+  100% {
+    top: 8%;
+    opacity: 0.45;
+  }
+}
+
+.scan-laser {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #4285f4, #34a853, #fbbc04, transparent);
+  box-shadow: 0 0 10px rgba(66, 133, 244, 0.75);
+  animation: scanSweep 2.4s ease-in-out infinite;
+}
+
+/* Google Pay Blue Tick Animations */
+@keyframes circlePop {
+  0% {
+    transform: scale(0.45);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes checkDraw {
+  0% {
+    stroke-dashoffset: 60;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes ringExpand {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.45;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+@keyframes slideUpFade {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-circle-pop {
+  animation: circlePop 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-check-draw {
+  stroke-dasharray: 60;
+  stroke-dashoffset: 60;
+  animation: checkDraw 0.36s cubic-bezier(0.65, 0, 0.35, 1) 0.22s forwards;
+}
+
+.animate-ring-expand {
+  animation: ringExpand 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.15s forwards;
+}
+
+.animate-slide-up {
+  animation: slideUpFade 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes spinSlow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.animate-spin-slow {
+  animation: spinSlow 0.9s linear infinite;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-6px); }
+  80% { transform: translateX(6px); }
+}
+
+@keyframes splashLogoIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.72) translateY(10px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.04) translateY(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-splash-logo {
+  animation: splashLogoIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
