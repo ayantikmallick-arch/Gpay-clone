@@ -5,6 +5,7 @@ import {
   ChevronDown,
   Copy,
   MoreVertical,
+  Pencil,
   ShieldCheck,
   X,
   Zap,
@@ -23,7 +24,7 @@ interface PayScreenProps {
   theme: ThemeMode;
   onSelectAccount: (accountId: string) => void;
   onBack: () => void;
-  onProceedToPay: (amount: number, note: string) => void;
+  onProceedToPay: (amount: number, note: string, receiverName: string) => void;
 }
 
 const QUICK_AMOUNTS = [100, 250, 500, 1000, 2000];
@@ -40,6 +41,8 @@ export const PayScreen: React.FC<PayScreenProps> = ({
 }) => {
   const [amountStr, setAmountStr] = useState(payee.amount ? String(Number(payee.amount)) : '');
   const [note, setNote] = useState(payee.note || '');
+  const [receiverName, setReceiverName] = useState(payee.payeeName);
+  const [editingName, setEditingName] = useState(false);
   const [showNoteInput, setShowNoteInput] = useState(Boolean(payee.note));
   const [showBankSheet, setShowBankSheet] = useState(false);
   const [copiedUpi, setCopiedUpi] = useState(false);
@@ -58,8 +61,10 @@ export const PayScreen: React.FC<PayScreenProps> = ({
     !isInsufficient &&
     !exceedsUpiLiteLimit;
 
+  const displayReceiverName = receiverName.trim() || payee.payeeName;
+
   const initials =
-    payee.payeeName
+    displayReceiverName
       .split(' ')
       .filter(Boolean)
       .slice(0, 2)
@@ -84,7 +89,7 @@ export const PayScreen: React.FC<PayScreenProps> = ({
   const handleContinue = () => {
     if (!canPay) return;
     unlockAudio();
-    onProceedToPay(numericAmount, note.trim());
+    onProceedToPay(numericAmount, note.trim(), displayReceiverName);
   };
 
   return (
@@ -134,14 +139,58 @@ export const PayScreen: React.FC<PayScreenProps> = ({
           {initials}
         </div>
 
-        <p className="mt-2.5 text-[15px] font-medium">Paying {payee.payeeName}</p>
+        {editingName ? (
+          <div className="mt-2.5 flex items-center gap-1.5">
+            <input
+              type="text"
+              autoFocus
+              maxLength={40}
+              placeholder="Enter receiver official name"
+              value={receiverName}
+              onChange={(e) => setReceiverName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') setEditingName(false);
+              }}
+              className={`text-center text-sm font-medium px-3 py-1.5 rounded-xl border outline-none ${
+                isDark
+                  ? 'bg-[#1E1F20] border-[#A8C7FA] text-white'
+                  : 'bg-[#F8FAFD] border-[#0B57D0] text-[#1F1F1F]'
+              }`}
+            />
+            <button
+              type="button"
+              onClick={() => setEditingName(false)}
+              aria-label="Save receiver name"
+              className="w-8 h-8 rounded-full bg-[#0B57D0] text-white flex items-center justify-center"
+            >
+              <Check className="w-4 h-4" />
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="mt-2.5 flex items-center gap-1.5">
+              <p className="text-[15px] font-medium">Paying {displayReceiverName}</p>
+              <button
+                type="button"
+                onClick={() => setEditingName(true)}
+                aria-label="Edit receiver name"
+                title="Edit receiver official name"
+                className={`p-1 rounded-full transition ${
+                  isDark ? 'hover:bg-white/10 text-[#A8C7FA]' : 'hover:bg-black/5 text-[#0B57D0]'
+                }`}
+              >
+                <Pencil className="w-3.5 h-3.5" />
+              </button>
+            </div>
 
-        <div className="mt-1 flex items-center gap-1.5 text-[13px]">
-          <ShieldCheck className="w-4 h-4 text-[#146C2E] shrink-0" />
-          <span>
-            Banking name: <strong>{payee.payeeName}</strong>
-          </span>
-        </div>
+            <div className="mt-1 flex items-center gap-1.5 text-[13px]">
+              <ShieldCheck className="w-4 h-4 text-[#146C2E] shrink-0" />
+              <span>
+                Banking name: <strong>{displayReceiverName}</strong>
+              </span>
+            </div>
+          </>
+        )}
 
         {/* Actual Scanned UPI ID Badge */}
         <div className="mt-1.5 flex items-center gap-1.5">

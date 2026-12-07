@@ -305,8 +305,13 @@ export function App() {
     setScreen('pay');
   };
 
-  const handleProceedToPay = (amount: number, note: string) => {
+  const handleProceedToPay = (amount: number, note: string, receiverName: string) => {
     if (!activePayee) return;
+    const updatedPayee: ParsedUpiData = {
+      ...activePayee,
+      payeeName: receiverName.trim() || activePayee.payeeName,
+    };
+    setActivePayee(updatedPayee);
     setPendingAmount(amount);
     setPendingNote(note);
 
@@ -319,8 +324,8 @@ export function App() {
           id: `tx-${Date.now()}`,
           utr: generateUtr(),
           googleTxId: `CICAg${randomSuffix}`,
-          payeeName: activePayee.payeeName,
-          upiId: activePayee.upiId,
+          payeeName: updatedPayee.payeeName,
+          upiId: updatedPayee.upiId,
           amount,
           note: note || undefined,
           bankId: 'upi-lite',
@@ -328,7 +333,7 @@ export function App() {
           timestamp: new Date().toISOString(),
           status: 'SUCCESS',
           type: 'DEBIT',
-          pspLabel: activePayee.pspLabel,
+          pspLabel: updatedPayee.pspLabel,
         };
 
         setUpiLiteBalance((prev) => Math.max(0, Number((prev - amount).toFixed(2))));
@@ -342,7 +347,7 @@ export function App() {
     setReturnScreen('pay');
     setPinPurpose({
       kind: 'pay',
-      payee: activePayee,
+      payee: updatedPayee,
       amount,
       bank: selectedBank,
     });
