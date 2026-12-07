@@ -62,6 +62,28 @@ export const AppLockScreen: React.FC<AppLockScreenProps> = ({
     setErrorMsg(null);
 
     try {
+      const cap = (window as unknown as {
+        Capacitor?: {
+          Plugins?: {
+            BiometricAuth?: {
+              authenticate: () => Promise<{ authenticated: boolean; reason?: string }>;
+            };
+          };
+        };
+      }).Capacitor;
+
+      if (cap?.Plugins?.BiometricAuth) {
+        const res = await cap.Plugins.BiometricAuth.authenticate();
+        setScanningBio(false);
+        if (res.authenticated) {
+          onUnlock();
+        } else {
+          // User tapped "Use PIN" or cancelled native biometric prompt
+          setShowBioPrompt(false);
+        }
+        return;
+      }
+
       if (
         window.PublicKeyCredential &&
         PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable
@@ -76,7 +98,7 @@ export const AppLockScreen: React.FC<AppLockScreenProps> = ({
         }
       }
     } catch {
-      // Fallback to sensor verification
+      // Fallback
     }
 
     setTimeout(() => {
@@ -84,6 +106,17 @@ export const AppLockScreen: React.FC<AppLockScreenProps> = ({
       onUnlock();
     }, 450);
   };
+
+  useEffect(() => {
+    if (!fingerprintEnabled || !showBioPrompt) return;
+    const cap = (window as unknown as {
+      Capacitor?: { Plugins?: { BiometricAuth?: unknown } };
+    }).Capacitor;
+    if (cap?.Plugins?.BiometricAuth) {
+      handleFingerprint();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showBioPrompt]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
