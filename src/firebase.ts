@@ -40,16 +40,91 @@ isSupported()
   })
   .catch(() => {});
 
-export async function signInWithGoogle(): Promise<void> {
-  const isNative = Boolean(
+const STORAGE_KEY_EXTERNAL_AUTH = 'gpay_external_google_user_v1';
+const STORAGE_KEY_AUTH_URL = 'gpay_vercel_auth_url_v1';
+export const DEFAULT_VERCEL_AUTH_URL = 'https://gpay-clone.vercel.app/auth.html';
+
+export function getHostedAuthUrl(): string {
+  try {
+    return localStorage.getItem(STORAGE_KEY_AUTH_URL) || DEFAULT_VERCEL_AUTH_URL;
+  } catch {
+    return DEFAULT_VERCEL_AUTH_URL;
+  }
+}
+
+export function setHostedAuthUrl(url: string): void {
+  try {
+    localStorage.setItem(STORAGE_KEY_AUTH_URL, url.trim());
+  } catch {
+    // ignore
+  }
+}
+
+export function isNativeCapacitor(): boolean {
+  return Boolean(
     (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor
       ?.isNativePlatform?.()
   );
+}
 
-  if (isNative) {
-    throw new Error(
-      'Google OAuth redirect is blocked in Android WebView without native SHA-1 setup. Please use Mobile OTP or Email sign-in in the APK.'
-    );
+export function saveExternalGoogleProfile(data: {
+  uid: string;
+  name: string;
+  email: string;
+  photo: string;
+  mobile: string;
+}): UserProfile {
+  const rawName = data.name.trim() || data.email.split('@')[0] || 'Google User';
+  const rawLocal =
+    (data.email.split('@')[0] || rawName)
+      .toLowerCase()
+      .replace(/[^a-z0-9._-]/g, '')
+      .slice(0, 24) || 'user';
+  const cleanMob = data.mobile.replace(/\D/g, '').slice(-10);
+
+  const profile: UserProfile = {
+    isSignedIn: true,
+    name: rawName,
+    email: data.email,
+    photoURL: data.photo || null,
+    upiLocal: rawLocal,
+    upiId: `${rawLocal}@okicici`,
+    upiNumber: cleanMob.length === 10 ? cleanMob : deterministicUpiNumber(data.uid || rawLocal),
+  };
+
+  try {
+    localStorage.setItem(STORAGE_KEY_EXTERNAL_AUTH, JSON.stringify(profile));
+  } catch {
+    // ignore
+  }
+  return profile;
+}
+
+export function loadExternalGoogleProfile(): UserProfile | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_EXTERNAL_AUTH);
+    return raw ? (JSON.parse(raw) as UserProfile) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearExternalGoogleProfile(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEY_EXTERNAL_AUTH);
+  } catch {
+    // ignore
+  }
+}
+
+export async function signInWithGoogle(mobile?: string): Promise<void> {
+  if (isNativeCapacitor()) {
+    const base = getHostedAuthUrl();
+    const sep = base.includes('?') ? '&' : '?';
+    const cleanMob = (mobile || '').replace(/\D/g, '').slice(-10);
+    const target = `${base}${sep}mobile=${encodeURIComponent(cleanMob)}&redirect=${encodeURIComponent('com.paygpay://auth')}`;
+    window.open(target, '_system');
+    return;
   }
 
   await signInWithPopup(auth, googleProvider);
@@ -79,6 +154,7 @@ export async function signInOrRegisterWithEmail(
 }
 
 export async function signOutGoogle(): Promise<void> {
+  clearExternalGoogleProfile();
   await signOut(auth);
 }
 

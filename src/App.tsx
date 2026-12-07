@@ -1,8 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
+import { App as CapApp } from '@capacitor/app';
 import {
   auth,
   deriveUserProfile,
+  isNativeCapacitor,
+  loadExternalGoogleProfile,
+  saveExternalGoogleProfile,
   signInWithGoogle,
   signOutGoogle,
 } from './firebase';
@@ -165,7 +169,8 @@ export function App() {
           return '';
         }
       })();
-      const profile = deriveUserProfile(firebaseUser, storedMobile);
+      const externalProfile = !firebaseUser ? loadExternalGoogleProfile() : null;
+      const profile = externalProfile || deriveUserProfile(firebaseUser, storedMobile);
       setUserProfile(profile);
       setAuthReady(true);
       setBanks((prev) =>
@@ -175,7 +180,47 @@ export function App() {
         })
       );
     });
-    return () => unsub();
+
+    let removeCapListener: (() => void) | undefined;
+    if (isNativeCapacitor()) {
+      CapApp.addListener('appUrlOpen', ({ url }) => {
+        if (!url.startsWith('com.paygpay://auth')) return;
+        const qIndex = url.indexOf('?');
+        if (qIndex === -1) return;
+        const q = new URLSearchParams(url.slice(qIndex + 1));
+        const mobile = (q.get('mobile') || '').replace(/\D/g, '').slice(-10);
+        const profile = saveExternalGoogleProfile({
+          uid: q.get('uid') || '',
+          name: q.get('name') || '',
+          email: q.get('email') || '',
+          photo: q.get('photo') || '',
+          mobile,
+        });
+        if (/^[6-9]\d{9}$/.test(mobile)) {
+          setBoundMobile(mobile);
+          try {
+            localStorage.setItem(STORAGE_KEY_MOBILE, mobile);
+          } catch {
+            // ignore
+          }
+        }
+        setUserProfile(profile);
+        setAuthReady(true);
+        setBanks((prev) =>
+          prev.map((b) => {
+            const domain = b.upiHandle.split('@')[1] || 'okicici';
+            return { ...b, upiHandle: `${profile.upiLocal}@${domain}` };
+          })
+        );
+      }).then((handle) => {
+        removeCapListener = () => handle.remove();
+      });
+    }
+
+    return () => {
+      unsub();
+      if (removeCapListener) removeCapListener();
+    };
   }, []);
 
   useEffect(() => {

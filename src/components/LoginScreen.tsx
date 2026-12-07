@@ -13,7 +13,10 @@ import {
 import { ThemeMode } from '../types';
 import {
   clearRecaptcha,
+  getHostedAuthUrl,
+  isNativeCapacitor,
   sendPhoneOtp,
+  setHostedAuthUrl,
   signInOrRegisterWithEmail,
   signInWithGoogle,
 } from '../firebase';
@@ -43,6 +46,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [confirmation, setConfirmation] = useState<ConfirmationResult | null>(null);
+  const [authUrlInput, setAuthUrlInput] = useState<string>(() => getHostedAuthUrl());
+  const [showAuthUrlEdit, setShowAuthUrlEdit] = useState<boolean>(false);
   const [loading, setLoading] = useState<
     'google' | 'otp-send' | 'otp-verify' | 'email' | 'perms' | null
   >(null);
@@ -103,7 +108,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     setLoading('google');
     onMobileBound(cleanMobile);
     try {
-      await signInWithGoogle();
+      await signInWithGoogle(cleanMobile);
+      if (isNativeCapacitor()) {
+        // System browser opened; clear spinner so user can return or retry
+        setLoading(null);
+      }
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code || '';
       const rawMsg = (err as { message?: string })?.message || '';
@@ -396,6 +405,40 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 )}
                 <span>Continue with Google</span>
               </button>
+
+              {isNativeCapacitor() && (
+                <div className="text-center">
+                  {showAuthUrlEdit ? (
+                    <div className="flex gap-1.5 mt-1">
+                      <input
+                        type="url"
+                        value={authUrlInput}
+                        onChange={(e) => setAuthUrlInput(e.target.value)}
+                        placeholder="https://your-app.vercel.app/auth.html"
+                        className="flex-1 text-[11px] px-2.5 py-1.5 rounded-lg border border-current/20 bg-transparent outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setHostedAuthUrl(authUrlInput);
+                          setShowAuthUrlEdit(false);
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg bg-[#0B57D0] text-white text-[11px] font-semibold"
+                      >
+                        Save
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowAuthUrlEdit(true)}
+                      className="text-[10px] opacity-60 hover:opacity-100 underline"
+                    >
+                      Hosted Auth URL: {authUrlInput}
+                    </button>
+                  )}
+                </div>
+              )}
 
               <div className="flex items-center gap-3 text-[11px] opacity-50">
                 <span className="flex-1 h-px bg-current/30" />

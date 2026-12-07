@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sign in — Google Pay</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        background: #f0f4f9;
+        color: #1f1f1f;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+      .card {
+        width: 100%;
+        max-width: 390px;
+        background: #ffffff;
+        border-radius: 28px;
+        border: 1px solid #e0e3e7;
+        padding: 28px 24px;
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 20px;
+        font-weight: 500;
+      }
+      .logo {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      h1 {
+        font-size: 22px;
+        font-weight: 500;
+        margin: 22px 0 6px;
+      }
+      .sub {
+        font-size: 13px;
+        color: #444746;
+        margin: 0 0 18px;
+      }
+      .pill {
+        display: inline-block;
+        background: #d3e3fd;
+        color: #0b57d0;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 5px 12px;
+        border-radius: 999px;
+        margin-bottom: 18px;
+      }
+      .input-wrap {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid #dadce0;
+        border-radius: 14px;
+        padding: 11px 14px;
+        background: #f8fafd;
+        margin-bottom: 14px;
+      }
+      .input-wrap input {
+        border: 0;
+        outline: 0;
+        background: transparent;
+        font-size: 15px;
+        font-weight: 500;
+        width: 100%;
+      }
+      .btn {
+        width: 100%;
+        padding: 13px 16px;
+        border-radius: 16px;
+        border: 1px solid #dadce0;
+        background: #ffffff;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 10px;
+      }
+      .btn:hover { background: #f8fafd; }
+      .btn-primary {
+        background: #0b57d0;
+        border-color: #0b57d0;
+        color: #ffffff;
+        border-radius: 999px;
+      }
+      .btn-primary:hover { background: #0842a0; }
+      .err {
+        color: #d93025;
+        font-size: 12px;
+        font-weight: 500;
+        margin-top: 12px;
+        line-height: 1.45;
+      }
+      .ok {
+        color: #146c2e;
+        font-size: 13px;
+        font-weight: 600;
+        margin-top: 12px;
+      }
+      .hidden { display: none; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="brand">
+        <div class="logo">
+          <svg viewBox="0 0 24 24" width="20" height="20">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+          </svg>
+        </div>
+        <span>Google Pay</span>
+      </div>
+
+      <h1>Sign in to continue</h1>
+      <p class="sub">Verify your Google account and return to the Google Pay app.</p>
+
+      <div id="mobile-pill" class="pill hidden"></div>
+
+      <div id="mobile-box" class="input-wrap">
+        <span>+91</span>
+        <input id="mobile-input" type="tel" maxlength="10" placeholder="10-digit mobile number" />
+      </div>
+
+      <button id="google-btn" class="btn" type="button">
+        <svg viewBox="0 0 24 24" width="18" height="18">
+          <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+          <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+        </svg>
+        Continue with Google
+      </button>
+
+      <div id="status-msg" class="ok hidden"></div>
+      <div id="error-msg" class="err hidden"></div>
+      <a id="return-btn" class="btn btn-primary hidden" href="#">Open Google Pay App</a>
+    </div>
+
+    <script>
+      firebase.initializeApp({
+        apiKey: "AIzaSyAZi0Z4j6gGcLmJkAbtXXuXuNDq_7xtToQ",
+        authDomain: "paygpayfake.firebaseapp.com",
+        projectId: "paygpayfake",
+        storageBucket: "paygpayfake.firebasestorage.app",
+        messagingSenderId: "657212291488",
+        appId: "1:657212291488:web:b6115a64bceb05ec2b4cc5"
+      });
+
+      const auth = firebase.auth();
+      const params = new URLSearchParams(window.location.search);
+      const paramMobile = (params.get("mobile") || "").replace(/\D/g, "").slice(0, 10);
+      const redirectScheme = params.get("redirect") || "com.paygpay://auth";
+
+      const mobilePill = document.getElementById("mobile-pill");
+      const mobileBox = document.getElementById("mobile-box");
+      const mobileInput = document.getElementById("mobile-input");
+      const googleBtn = document.getElementById("google-btn");
+      const statusMsg = document.getElementById("status-msg");
+      const errorMsg = document.getElementById("error-msg");
+      const returnBtn = document.getElementById("return-btn");
+
+      if (/^[6-9]\d{9}$/.test(paramMobile)) {
+        mobilePill.textContent = "UPI Mobile: +91 " + paramMobile;
+        mobilePill.classList.remove("hidden");
+        mobileBox.classList.add("hidden");
+        mobileInput.value = paramMobile;
+      }
+
+      function showError(msg) {
+        errorMsg.textContent = msg;
+        errorMsg.classList.remove("hidden");
+      }
+
+      function finishToApp(user) {
+        const mob = (mobileInput.value || paramMobile || "").replace(/\D/g, "").slice(-10);
+        const q = new URLSearchParams({
+          uid: user.uid || "",
+          name: user.displayName || "",
+          email: user.email || "",
+          photo: user.photoURL || "",
+          mobile: mob
+        });
+        const deepLink = redirectScheme + "?" + q.toString();
+        statusMsg.textContent = "Signed in as " + (user.displayName || user.email) + ". Returning to app...";
+        statusMsg.classList.remove("hidden");
+        returnBtn.href = deepLink;
+        returnBtn.classList.remove("hidden");
+        window.location.href = deepLink;
+      }
+
+      // Handle redirect result if mobile browser used signInWithRedirect
+      auth.getRedirectResult().then((res) => {
+        if (res && res.user) finishToApp(res.user);
+      }).catch((err) => {
+        if (err && err.message) showError(err.message);
+      });
+
+      googleBtn.addEventListener("click", async () => {
+        errorMsg.classList.add("hidden");
+        const mob = (mobileInput.value || paramMobile || "").replace(/\D/g, "").slice(-10);
+        if (!/^[6-9]\d{9}$/.test(mob)) {
+          showError("Please enter a valid 10-digit Indian mobile number first.");
+          return;
+        }
+        const provider = new firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: "select_account" });
+        try {
+          const result = await auth.signInWithPopup(provider);
+          if (result && result.user) finishToApp(result.user);
+        } catch (err) {
+          const code = err && err.code ? err.code : "";
+          if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+            showError("Google sign-in was aborted. Please try again.");
+          } else if (code === "auth/popup-blocked") {
+            await auth.signInWithRedirect(provider);
+          } else {
+            showError((err && err.message) || "Google sign-in failed.");
+          }
+        }
+      });
+    </script>
+  </body>
+</html>
