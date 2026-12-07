@@ -42,7 +42,7 @@ isSupported()
 
 const STORAGE_KEY_EXTERNAL_AUTH = 'gpay_external_google_user_v1';
 const STORAGE_KEY_AUTH_URL = 'gpay_vercel_auth_url_v1';
-export const DEFAULT_VERCEL_AUTH_URL = 'https://gpay-clone.vercel.app/auth.html';
+export const DEFAULT_VERCEL_AUTH_URL = 'https://gpay-clone-ruby.vercel.app/auth.html';
 
 export function getHostedAuthUrl(): string {
   try {
