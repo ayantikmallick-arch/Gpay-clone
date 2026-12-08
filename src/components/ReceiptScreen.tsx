@@ -47,12 +47,12 @@ export const ReceiptScreen: React.FC<ReceiptScreenProps> = ({
 
   return (
     <div
-      className={`flex flex-col h-full justify-between px-4 pt-4 pb-5 ${
+      className={`flex flex-col flex-1 min-h-0 h-full justify-between px-4 pt-4 pb-5 ${
         isDark ? 'bg-[#131314] text-[#E3E3E3]' : 'bg-white text-[#1F1F1F]'
       }`}
     >
       {/* Top Bar matching Figma 116:1189 */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between shrink-0">
         <button
           onClick={onBack}
           aria-label="Back"
@@ -90,7 +90,7 @@ export const ReceiptScreen: React.FC<ReceiptScreenProps> = ({
       </div>
 
       {/* Main Receipt */}
-      <div className="flex-1 overflow-y-auto no-scrollbar pt-2 pb-4">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y no-scrollbar pt-2 pb-4">
         <div className="flex flex-col items-center text-center">
           <div className="w-14 h-14 rounded-full bg-[#0866C4] text-white text-xl font-medium flex items-center justify-center">
             {transaction.payeeName[0]?.toUpperCase() || 'U'}
