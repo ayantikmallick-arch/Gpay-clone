@@ -804,6 +804,7 @@ export function App() {
         {screen === 'success' && completedTx && (
           <PaymentSuccessScreen
             transaction={completedTx}
+            senderName={userProfile.name}
             senderUpiId={userProfile.upiId}
             soundEnabled={soundEnabled}
             theme={theme}

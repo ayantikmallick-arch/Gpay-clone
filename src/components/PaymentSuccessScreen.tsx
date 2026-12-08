@@ -1,21 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import {
+  ArrowLeft,
   Check,
   ChevronDown,
   Copy,
-  QrCode,
+  HelpCircle,
+  MoreVertical,
   Share2,
-  ShieldCheck,
-  Volume2,
-  X,
 } from 'lucide-react';
 import { ThemeMode, Transaction } from '../types';
 import { formatINR } from '../utils/upiParser';
 import { playPaymentSuccessSound } from '../utils/sound';
-import { UpiBadge } from './BottomNav';
+import { BankLogo } from './BankLogo';
 
 interface PaymentSuccessScreenProps {
   transaction: Transaction;
+  senderName: string;
   senderUpiId: string;
   soundEnabled: boolean;
   theme: ThemeMode;
@@ -25,15 +25,16 @@ interface PaymentSuccessScreenProps {
 
 export const PaymentSuccessScreen: React.FC<PaymentSuccessScreenProps> = ({
   transaction,
+  senderName,
   senderUpiId,
   soundEnabled,
   theme,
   onDone,
-  onOpenScanner,
 }) => {
   const [copiedField, setCopiedField] = useState<'utr' | 'gtx' | null>(null);
   const [shared, setShared] = useState(false);
   const [showDetails, setShowDetails] = useState(true);
+  const [toast, setToast] = useState<string | null>(null);
   const isDark = theme === 'dark';
 
   useEffect(() => {
@@ -48,124 +49,167 @@ export const PaymentSuccessScreen: React.FC<PaymentSuccessScreenProps> = ({
     setTimeout(() => setCopiedField(null), 1600);
   };
 
+  const showQuickToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 2200);
+  };
+
   const handleShare = () => {
-    const summary = `Paid ${formatINR(transaction.amount)} to ${transaction.payeeName} (${transaction.upiId}) via Google Pay.\nUPI transaction ID: ${transaction.utr}\nGoogle transaction ID: ${transaction.googleTxId}\nFrom: ${transaction.bankLabel} (${senderUpiId})`;
+    const summary = `Paid ${formatINR(transaction.amount, transaction.amount % 1 !== 0)} to ${transaction.payeeName} (${transaction.upiId}) via Google Pay.\nUPI transaction ID: ${transaction.utr}\nGoogle transaction ID: ${transaction.googleTxId}\nFrom: ${senderName} (${transaction.bankLabel}) • ${senderUpiId}`;
     navigator.clipboard?.writeText(summary).catch(() => {});
     setShared(true);
     setTimeout(() => setShared(false), 1800);
   };
 
-  const formattedDate = new Date(transaction.timestamp).toLocaleString('en-IN', {
+  const formattedDate = new Date(transaction.timestamp).toLocaleString('en-US', {
+    month: 'short',
     day: 'numeric',
-    month: 'long',
     year: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
     hour12: true,
   });
 
+  // Extract bank short code & masked XXXXXX0855 style label
+  const bankShort = transaction.bankLabel.toUpperCase().includes('HDFC')
+    ? 'HDFC'
+    : transaction.bankLabel.toUpperCase().includes('AXIS')
+      ? 'AXIS'
+      : transaction.bankLabel.toUpperCase().includes('UPI LITE')
+        ? 'UPI'
+        : 'ICICI';
+
+  const bankNameOnly = transaction.bankLabel.split('••••')[0].trim();
+  const last4Match = transaction.bankLabel.match(/(\d{4})$/);
+  const maskedBankHeader = last4Match
+    ? `${bankNameOnly} XXXXXX${last4Match[1]}`
+    : transaction.bankLabel;
+
+  const hasDecimals = transaction.amount % 1 !== 0;
+  const formattedNumber = new Intl.NumberFormat('en-IN', {
+    minimumFractionDigits: hasDecimals ? 2 : 0,
+    maximumFractionDigits: 2,
+  }).format(transaction.amount);
+
   return (
     <div
-      className={`flex flex-col h-full justify-between px-5 pt-4 pb-5 ${
+      className={`flex flex-col h-full justify-between relative ${
         isDark ? 'bg-[#131314] text-[#E3E3E3]' : 'bg-white text-[#1F1F1F]'
       }`}
     >
-      {/* Top Bar */}
-      <div className="flex items-center justify-between shrink-0">
+      {/* Top Bar matching exact screenshot */}
+      <div className="px-3 pt-4 pb-1 flex items-center justify-between shrink-0">
         <button
           onClick={onDone}
-          aria-label="Close"
+          aria-label="Back"
           className={`w-10 h-10 rounded-full flex items-center justify-center transition ${
             isDark ? 'hover:bg-white/10' : 'hover:bg-black/5'
           }`}
         >
-          <X className="w-5 h-5" />
+          <ArrowLeft className="w-5 h-5" />
         </button>
 
         <button
           onClick={() => playPaymentSuccessSound()}
-          title="Replay payment chime"
+          aria-label="More options"
+          title="Replay confirmation chime"
           className={`w-10 h-10 rounded-full flex items-center justify-center transition ${
             isDark ? 'hover:bg-white/10' : 'hover:bg-black/5'
           }`}
         >
-          <Volume2 className="w-5 h-5 text-[#0B57D0]" />
+          <MoreVertical className="w-5 h-5" />
         </button>
       </div>
 
-      {/* Scrollable Confirmation Content */}
-      <div className="flex-1 overflow-y-auto no-scrollbar py-2 flex flex-col items-center text-center">
-        <div className="relative w-20 h-20 flex items-center justify-center shrink-0">
-          <span className="absolute inset-0 rounded-full bg-[#0B57D0]/20 animate-ring-expand" />
-          <div className="w-20 h-20 rounded-full bg-[#0B57D0] flex items-center justify-center shadow-lg animate-circle-pop">
-            <svg viewBox="0 0 40 40" className="w-10 h-10" fill="none" aria-hidden="true">
-              <path
-                d="M10 20.5L17 27.5L30.5 13.5"
-                stroke="#FFFFFF"
-                strokeWidth="3.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="animate-check-draw"
-              />
-            </svg>
-          </div>
+      {/* Scrollable Center + Card matching exact screenshot */}
+      <div className="flex-1 overflow-y-auto no-scrollbar px-5 pt-2 pb-4 flex flex-col items-center text-center">
+        {/* Indigo/Purple Initial Avatar */}
+        <div className="w-14 h-14 rounded-full bg-[#3F1FA8] text-white text-2xl font-normal flex items-center justify-center shrink-0">
+          {transaction.payeeName[0]?.toUpperCase() || 'U'}
         </div>
 
-        <p className="mt-4 text-[32px] font-normal tabular-nums tracking-tight animate-slide-up">
-          {formatINR(transaction.amount)}
-        </p>
+        <p className="mt-2.5 text-[14px] font-medium">To {transaction.payeeName}</p>
 
-        <p className={`mt-1.5 text-xs ${isDark ? 'text-[#C4C7C5]' : 'text-[#5F6368]'} animate-slide-up`}>
-          Paid to
-        </p>
-        <h1 className="text-lg font-medium mt-0.5 animate-slide-up">{transaction.payeeName}</h1>
+        {/* Big ₹ Amount */}
+        <div className="mt-2 flex items-start justify-center leading-none tabular-nums">
+          <span className="text-[26px] font-normal mt-1.5 mr-0.5">₹</span>
+          <span className="text-[46px] font-normal tracking-tight">{formattedNumber}</span>
+        </div>
 
-        <div className="mt-1 flex items-center gap-1.5 text-xs animate-slide-up">
-          <ShieldCheck className="w-4 h-4 text-[#146C2E] shrink-0" />
-          <span>
-            Banking name: <strong>{transaction.payeeName}</strong>
+        {/* Split with friends pill */}
+        <button
+          type="button"
+          onClick={() => showQuickToast(`Split request ready for ${formatINR(transaction.amount / 2, false)} each`)}
+          className={`mt-5 px-5 py-2 rounded-full border text-[13px] font-medium transition ${
+            isDark
+              ? 'border-[#5F6368] text-[#A8C7FA] hover:bg-white/5'
+              : 'border-[#DADCE0] text-[#0B57D0] hover:bg-[#F8FAFD]'
+          }`}
+        >
+          Split with friends
+        </button>
+
+        {/* Green Check + Completed */}
+        <div className="mt-5 flex items-center justify-center gap-2">
+          <span className="w-4 h-4 rounded-full bg-[#1E8E3E] text-white flex items-center justify-center">
+            <Check className="w-3 h-3 stroke-[3]" />
           </span>
+          <span className="text-[13px] font-medium">Completed</span>
         </div>
 
-        <p className="mt-1 text-xs font-mono-code text-[#0B57D0] dark:text-[#A8C7FA] animate-slide-up">
-          {transaction.upiId}
-        </p>
-        <p className={`mt-1 text-[11px] ${isDark ? 'text-[#9AA0A6]' : 'text-[#5F6368]'}`}>
+        {/* Subtle Divider */}
+        <div
+          className={`w-48 h-px my-2.5 ${isDark ? 'bg-[#333537]' : 'bg-[#E0E3E7]'}`}
+        />
+
+        {/* Timestamp */}
+        <p className={`text-[12px] ${isDark ? 'text-[#C4C7C5]' : 'text-[#3C4043]'}`}>
           {formattedDate}
         </p>
 
-        {/* Google Pay Official Transaction & Payment ID Card */}
+        {/* Transaction Details Card matching exact screenshot */}
         <div
-          className={`mt-4 w-full rounded-2xl border text-left overflow-hidden animate-slide-up ${
-            isDark
-              ? 'bg-[#1E1F20] border-[#333537]'
-              : 'bg-[#F8FAFD] border-[#DADCE0]'
+          className={`mt-5 w-full rounded-2xl border text-left overflow-hidden ${
+            isDark ? 'bg-[#1E1F20] border-[#333537]' : 'bg-white border-[#DADCE0]'
           }`}
         >
           <button
             type="button"
             onClick={() => setShowDetails((d) => !d)}
-            className="w-full px-4 py-3 flex items-center justify-between text-xs font-semibold border-b border-current/10"
+            className={`w-full px-4 py-3.5 flex items-center justify-between border-b ${
+              isDark ? 'border-[#333537]' : 'border-[#E0E3E7]'
+            }`}
           >
-            <span>{transaction.bankLabel}</span>
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-7 rounded-md border border-[#E0E3E7] bg-white flex items-center justify-center overflow-hidden">
+                {bankShort === 'UPI' ? (
+                  <span className="text-[10px] font-extrabold italic text-[#0B57D0]">UPI</span>
+                ) : (
+                  <BankLogo shortName={bankShort} className="w-6 h-6 border-0 p-0" />
+                )}
+              </div>
+              <span className="text-[14px] font-medium">{maskedBankHeader}</span>
+            </div>
             <ChevronDown
-              className={`w-4 h-4 transition-transform ${showDetails ? 'rotate-180' : ''}`}
+              className={`w-5 h-5 opacity-75 transition-transform ${
+                showDetails ? '' : '-rotate-90'
+              }`}
             />
           </button>
 
           {showDetails && (
-            <div className="px-4 py-3 space-y-2.5 text-xs">
+            <div className="px-4 py-4 space-y-3.5 text-left">
               <div>
-                <p className="text-[10px] uppercase tracking-wider opacity-60">
-                  UPI transaction ID
-                </p>
+                <p className="text-[12px] font-semibold">UPI transaction ID</p>
                 <div className="flex items-center justify-between mt-0.5">
-                  <span className="font-mono-code font-medium">{transaction.utr}</span>
+                  <p className={`text-[13px] ${isDark ? 'text-[#C4C7C5]' : 'text-[#3C4043]'}`}>
+                    {transaction.utr}
+                  </p>
                   <button
                     type="button"
                     onClick={() => copyValue(transaction.utr, 'utr')}
                     aria-label="Copy UPI transaction ID"
-                    className="p-1 opacity-70 hover:opacity-100"
+                    className="p-1 opacity-60 hover:opacity-100"
                   >
                     {copiedField === 'utr' ? (
                       <Check className="w-3.5 h-3.5 text-emerald-500" />
@@ -177,34 +221,32 @@ export const PaymentSuccessScreen: React.FC<PaymentSuccessScreenProps> = ({
               </div>
 
               <div>
-                <p className="text-[10px] uppercase tracking-wider opacity-60">
-                  To: {transaction.payeeName}
-                </p>
-                <p className="font-mono-code mt-0.5 break-all">
+                <p className="text-[12px] font-semibold">To: {transaction.payeeName}</p>
+                <p className={`text-[13px] mt-0.5 break-all ${isDark ? 'text-[#C4C7C5]' : 'text-[#3C4043]'}`}>
                   {transaction.pspLabel} • {transaction.upiId}
                 </p>
               </div>
 
               <div>
-                <p className="text-[10px] uppercase tracking-wider opacity-60">
-                  From: {transaction.bankLabel}
+                <p className="text-[12px] font-semibold">
+                  From: {senderName} ({bankNameOnly})
                 </p>
-                <p className="font-mono-code mt-0.5 break-all">
-                  Google Pay • {senderUpiId}
+                <p className={`text-[13px] mt-0.5 break-all ${isDark ? 'text-[#C4C7C5]' : 'text-[#3C4043]'}`}>
+                  {senderUpiId}
                 </p>
               </div>
 
               <div>
-                <p className="text-[10px] uppercase tracking-wider opacity-60">
-                  Google transaction ID
-                </p>
+                <p className="text-[12px] font-semibold">Google transaction ID</p>
                 <div className="flex items-center justify-between mt-0.5">
-                  <span className="font-mono-code font-medium">{transaction.googleTxId}</span>
+                  <p className={`text-[13px] ${isDark ? 'text-[#C4C7C5]' : 'text-[#3C4043]'}`}>
+                    {transaction.googleTxId}
+                  </p>
                   <button
                     type="button"
                     onClick={() => copyValue(transaction.googleTxId, 'gtx')}
                     aria-label="Copy Google transaction ID"
-                    className="p-1 opacity-70 hover:opacity-100"
+                    className="p-1 opacity-60 hover:opacity-100"
                   >
                     {copiedField === 'gtx' ? (
                       <Check className="w-3.5 h-3.5 text-emerald-500" />
@@ -214,55 +256,49 @@ export const PaymentSuccessScreen: React.FC<PaymentSuccessScreenProps> = ({
                   </button>
                 </div>
               </div>
-
-              {transaction.note && (
-                <div>
-                  <p className="text-[10px] uppercase tracking-wider opacity-60">Note</p>
-                  <p className="mt-0.5">{transaction.note}</p>
-                </div>
-              )}
             </div>
           )}
         </div>
       </div>
 
-      {/* Bottom Action Buttons */}
-      <div className="space-y-3 pt-2 shrink-0">
-        <div className="flex items-center justify-center gap-2.5">
-          <button
-            onClick={handleShare}
-            className={`px-4 py-2.5 rounded-full border text-xs font-medium flex items-center gap-1.5 transition ${
-              isDark
-                ? 'border-[#8E918F] text-[#A8C7FA] hover:bg-white/5'
-                : 'border-[#747775] text-[#0B57D0] hover:bg-[#F0F4F9]'
-            }`}
-          >
-            {shared ? <Check className="w-4 h-4 text-emerald-500" /> : <Share2 className="w-4 h-4" />}
-            {shared ? 'Copied' : 'Share'}
-          </button>
+      {/* Bottom Bar matching exact screenshot: Having issues? + Share */}
+      <div className="px-5 pb-5 pt-2 flex items-center gap-3 shrink-0">
+        <button
+          type="button"
+          onClick={() => showQuickToast(`Payment completed • UTR ${transaction.utr}`)}
+          className={`px-4 py-2 rounded-full border text-[13px] font-medium flex items-center gap-1.5 transition ${
+            isDark
+              ? 'border-[#333537] text-[#E3E3E3] hover:bg-[#1E1F20]'
+              : 'border-[#DADCE0] text-[#1F1F1F] hover:bg-[#F8FAFD]'
+          }`}
+        >
+          <HelpCircle className="w-4 h-4 text-[#0B57D0]" />
+          <span>Having issues?</span>
+        </button>
 
-          <button
-            onClick={onOpenScanner}
-            className="px-4 py-2.5 rounded-full bg-[#0B57D0] hover:bg-[#0842A0] text-white text-xs font-medium flex items-center gap-1.5 transition"
-          >
-            <QrCode className="w-4 h-4" />
-            Open scanner
-          </button>
-
-          <button
-            onClick={onDone}
-            className={`px-4 py-2.5 rounded-full text-xs font-medium transition ${
-              isDark
-                ? 'bg-[#282A2C] text-[#E3E3E3] hover:bg-[#333537]'
-                : 'bg-[#F0F4F9] text-[#1F1F1F] hover:bg-[#E0E3E7]'
-            }`}
-          >
-            Done
-          </button>
-        </div>
-
-        <UpiBadge theme={theme} />
+        <button
+          type="button"
+          onClick={handleShare}
+          className={`px-4 py-2 rounded-full border text-[13px] font-medium flex items-center gap-1.5 transition ${
+            isDark
+              ? 'border-[#333537] text-[#E3E3E3] hover:bg-[#1E1F20]'
+              : 'border-[#DADCE0] text-[#1F1F1F] hover:bg-[#F8FAFD]'
+          }`}
+        >
+          {shared ? (
+            <Check className="w-4 h-4 text-[#1E8E3E]" />
+          ) : (
+            <Share2 className="w-4 h-4 text-[#0B57D0]" />
+          )}
+          <span>{shared ? 'Copied' : 'Share'}</span>
+        </button>
       </div>
+
+      {toast && (
+        <div className="absolute bottom-20 inset-x-6 bg-[#1F1F1F] text-white text-xs px-4 py-2.5 rounded-xl text-center shadow-lg">
+          {toast}
+        </div>
+      )}
     </div>
   );
 };
