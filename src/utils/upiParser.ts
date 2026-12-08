@@ -39,23 +39,57 @@ export function parseUpiQrPayload(raw: string): ParsedUpiData | null {
   if (!trimmed) return null;
 
   if (/^upi:\/\//i.test(trimmed)) {
-    const parsed = parseUpiIntentUri(trimmed);
-    const pa = (parsed.pa || '').trim();
+    let pa = '';
+    let rawPn = '';
+    let amountVal: number | undefined;
+    let cu = 'INR';
+    let tn: string | undefined;
+    let tr: string | undefined;
+    let mc: string | undefined;
+
+    try {
+      const parsed = parseUpiIntentUri(trimmed);
+      pa = (parsed.pa || '').trim();
+      rawPn = (parsed.pn || '').replace(/\+/g, ' ').trim();
+      amountVal = parsed.am && parsed.am > 0 ? parsed.am : undefined;
+      cu = (parsed.cu || 'INR').toUpperCase();
+      tn = parsed.tn ? parsed.tn.replace(/\+/g, ' ').trim() : undefined;
+      tr = parsed.tr || undefined;
+      mc = parsed.mc || undefined;
+    } catch {
+      // Many real UPI QRs (e.g. FamPay) omit optional/mandatory 'pn'; parse query params directly
+      try {
+        const queryIdx = trimmed.indexOf('?');
+        if (queryIdx !== -1) {
+          const params = new URLSearchParams(trimmed.slice(queryIdx + 1));
+          pa = (params.get('pa') || '').trim();
+          rawPn = (params.get('pn') || '').replace(/\+/g, ' ').trim();
+          const amNum = Number(params.get('am'));
+          amountVal = Number.isFinite(amNum) && amNum > 0 ? amNum : undefined;
+          cu = (params.get('cu') || 'INR').toUpperCase();
+          tn = params.get('tn')?.replace(/\+/g, ' ').trim() || undefined;
+          tr = params.get('tr')?.trim() || undefined;
+          mc = params.get('mc')?.trim() || undefined;
+        }
+      } catch {
+        return null;
+      }
+    }
+
     if (!pa || !libIsValidUpiId(pa)) return null;
 
-    const rawPn = (parsed.pn || '').replace(/\+/g, ' ').trim();
     const payeeName = rawPn || deriveNameFromUpiId(pa);
 
     return {
       upiId: pa,
       payeeName,
-      amount: parsed.am && parsed.am > 0 ? String(parsed.am) : undefined,
-      currency: (parsed.cu || 'INR').toUpperCase(),
-      note: parsed.tn ? parsed.tn.replace(/\+/g, ' ').trim() : undefined,
-      transactionRef: parsed.tr || undefined,
-      merchantCode: parsed.mc || undefined,
+      amount: amountVal !== undefined ? String(amountVal) : undefined,
+      currency: cu,
+      note: tn,
+      transactionRef: tr,
+      merchantCode: mc,
       pspLabel: getPspLabel(pa),
-      isMerchant: Boolean(parsed.mc && parsed.mc !== '0000') || Boolean(parsed.tr),
+      isMerchant: Boolean(mc && mc !== '0000') || Boolean(tr),
       rawPayload: trimmed,
     };
   }

@@ -46,9 +46,13 @@ async function decodeQrFromImage(img: HTMLImageElement): Promise<string | null> 
     targetMax: number,
     highContrast = false
   ): string | null => {
+    if (sw <= 0 || sh <= 0) return null;
     const scale = Math.min(1, targetMax / Math.max(sw, sh));
-    const w = Math.max(1, Math.round(sw * scale));
-    const h = Math.max(1, Math.round(sh * scale));
+    const dw = Math.max(1, Math.round(sw * scale));
+    const dh = Math.max(1, Math.round(sh * scale));
+    const pad = 40; // White quiet-zone border for zero-margin QR PNGs
+    const w = dw + pad * 2;
+    const h = dh + pad * 2;
 
     const canvas = document.createElement('canvas');
     canvas.width = w;
@@ -59,7 +63,7 @@ async function decodeQrFromImage(img: HTMLImageElement): Promise<string | null> 
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, w, h);
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+    ctx.drawImage(img, sx, sy, sw, sh, pad, pad, dw, dh);
 
     const imageData = ctx.getImageData(0, 0, w, h);
     if (highContrast) {
@@ -250,41 +254,46 @@ export const QrScannerScreen: React.FC<QrScannerScreenProps> = ({
     setErrorMsg(null);
     setDecodingImage(true);
 
-    const objectUrl = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = async () => {
-      try {
-        const rawData = await decodeQrFromImage(img);
-        URL.revokeObjectURL(objectUrl);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = reader.result as string;
+      const img = new Image();
+      img.onload = async () => {
+        try {
+          const rawData = await decodeQrFromImage(img);
 
-        if (!rawData) {
+          if (!rawData) {
+            setDecodingImage(false);
+            setErrorMsg('Invalid QR: No readable QR code found in that image.');
+            return;
+          }
+
+          const parsed = parseUpiQrPayload(rawData);
+          if (!parsed) {
+            setDecodingImage(false);
+            setErrorMsg('Invalid QR: This is not a valid UPI payment QR code.');
+            return;
+          }
+
+          scannedRef.current = true;
           setDecodingImage(false);
-          setErrorMsg('Invalid QR: No readable QR code found in that image.');
-          return;
-        }
-
-        const parsed = parseUpiQrPayload(rawData);
-        if (!parsed) {
+          onScanSuccess(parsed);
+        } catch {
           setDecodingImage(false);
-          setErrorMsg('Invalid QR: This is not a valid UPI payment QR code.');
-          return;
+          setErrorMsg('Invalid QR: Could not read image.');
         }
-
-        scannedRef.current = true;
+      };
+      img.onerror = () => {
         setDecodingImage(false);
-        onScanSuccess(parsed);
-      } catch {
-        URL.revokeObjectURL(objectUrl);
-        setDecodingImage(false);
-        setErrorMsg('Invalid QR: Could not read image.');
-      }
+        setErrorMsg('Invalid image file.');
+      };
+      img.src = dataUrl;
     };
-    img.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
+    reader.onerror = () => {
       setDecodingImage(false);
-      setErrorMsg('Invalid image file.');
+      setErrorMsg('Could not open image file.');
     };
-    img.src = objectUrl;
+    reader.readAsDataURL(file);
   };
 
   const handleSamplePick = (sample: (typeof SAMPLE_TEST_QRS)[number]) => {
